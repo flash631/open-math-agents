@@ -1,6 +1,8 @@
 import OMAReductions.R_RiemannZetaMoments_moment_isEquiv_83_R1_H1_R1
 import Mathlib
 
+/-! Dirichlet hyperbola bound for the divisor summatory function. -/
+
 -- Step RiemannZetaMoments.moment_isEquiv-83.R1.H1.R1.H2: Dirichlet hyperbola bound
 -- Credit: @flash631
 
@@ -33,9 +35,7 @@ private lemma divisor_sum_eq_card_pairs (N : ℕ) :
       omega
     have hd_le : d ≤ n := Nat.le_of_dvd (by omega) hdvd
     have hmul : d * (n / d) = n := Nat.mul_div_cancel' hdvd
-    have hq_pos : 0 < n / d := by
-      by_contra h
-      have h0 : n / d = 0 := by omega
+    have hq_pos : 0 < n / d := Nat.pos_of_ne_zero fun h0 => by
       rw [h0, mul_zero] at hmul
       omega
     have hq_le : n / d ≤ n := Nat.div_le_self n d
@@ -98,7 +98,7 @@ private lemma hyperbola_identity (N : ℕ) :
       have h' := Prod.mk.inj h
       exact Prod.ext h'.2 h'.1
     · intro p hp
-      simp only [S₁, S₂, S, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
+      simp only [S₁, S, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
       obtain ⟨⟨⟨hp1, hp2⟩, hmul⟩, hp1M⟩ := hp
       refine ⟨(p.2, p.1), ?_, Prod.ext rfl rfl⟩
       simp only [S₂, S, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
@@ -133,7 +133,7 @@ private lemma hyperbola_identity (N : ℕ) :
         have hbN : b ≤ N := hbdiv.trans (Nat.div_le_self N d)
         refine ⟨(d, b), ?_, rfl⟩
         simp only [S₁, S, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-        exact ⟨⟨⟨⟨⟨hd1, by omega⟩, ⟨hb1, hbN⟩⟩, hdb⟩, hdM⟩, rfl⟩
+        exact ⟨⟨⟨⟨⟨hd1, by omega⟩, ⟨hb1, hbN⟩⟩, hdb⟩, hdM⟩, trivial⟩
     rw [hbij]
     simp
   have hinc := Finset.card_union_add_card_inter S₁ S₂
@@ -168,7 +168,7 @@ theorem OMA.solution : OMA.R_RiemannZetaMoments_moment_isEquiv_83_R1_H1_R1.H2 :=
       constructor <;> nlinarith
     have hsq : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
     linarith
-  · push_neg at hx1
+  · push Not at hx1
     set N := ⌊x⌋₊
     set M := Nat.sqrt N
     have hN1 : 1 ≤ N := (Nat.le_floor_iff hx.le).mpr (by norm_num; exact hx1)
