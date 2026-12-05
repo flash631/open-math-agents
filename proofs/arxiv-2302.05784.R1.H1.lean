@@ -37,36 +37,9 @@ private lemma card_mult_zmod {n : ℕ} (hn : n ≠ 0) :
   rw [Nat.card_congr Multiplicative.toAdd, Nat.card_eq_fintype_card, ZMod.card]
 
 private def multZModChineseRemainder {m n : ℕ} (h : m.Coprime n) :
-    Multiplicative (ZMod (m * n)) ≃* Multiplicative (ZMod m) × Multiplicative (ZMod n) where
-  toFun x :=
-    (Multiplicative.ofAdd (ZMod.chineseRemainder h x.toAdd).1,
-     Multiplicative.ofAdd (ZMod.chineseRemainder h x.toAdd).2)
-  invFun p :=
-    Multiplicative.ofAdd ((ZMod.chineseRemainder h).symm (p.1.toAdd, p.2.toAdd))
-  left_inv x := by
-    simp only [Multiplicative.toAdd_ofAdd]
-    change Multiplicative.ofAdd ((ZMod.chineseRemainder h).symm (ZMod.chineseRemainder h x.toAdd)) = x
-    rw [RingEquiv.symm_apply_apply, Multiplicative.ofAdd_toAdd]
-  right_inv p := by
-    apply Prod.ext
-    · simp only [Multiplicative.toAdd_ofAdd]
-      change Multiplicative.ofAdd ((ZMod.chineseRemainder h) ((ZMod.chineseRemainder h).symm (p.1.toAdd, p.2.toAdd))).1 = p.1
-      rw [RingEquiv.apply_symm_apply, Multiplicative.ofAdd_toAdd]
-    · simp only [Multiplicative.toAdd_ofAdd]
-      change Multiplicative.ofAdd ((ZMod.chineseRemainder h) ((ZMod.chineseRemainder h).symm (p.1.toAdd, p.2.toAdd))).2 = p.2
-      rw [RingEquiv.apply_symm_apply, Multiplicative.ofAdd_toAdd]
-  map_mul' x y := by
-    apply Prod.ext
-    · change Multiplicative.ofAdd (ZMod.chineseRemainder h (x.toAdd + y.toAdd)).1 =
-        Multiplicative.ofAdd (ZMod.chineseRemainder h x.toAdd).1 *
-        Multiplicative.ofAdd (ZMod.chineseRemainder h y.toAdd).1
-      rw [map_add, ← Multiplicative.ofAdd_add]
-      rfl
-    · change Multiplicative.ofAdd (ZMod.chineseRemainder h (x.toAdd + y.toAdd)).2 =
-        Multiplicative.ofAdd (ZMod.chineseRemainder h x.toAdd).2 *
-        Multiplicative.ofAdd (ZMod.chineseRemainder h y.toAdd).2
-      rw [map_add, ← Multiplicative.ofAdd_add]
-      rfl
+    Multiplicative (ZMod (m * n)) ≃* Multiplicative (ZMod m) × Multiplicative (ZMod n) :=
+  (AddEquiv.toMultiplicative (ZMod.chineseRemainder h).toAddEquiv).trans
+    (MulEquiv.prodMultiplicative (ZMod m) (ZMod n))
 
 /-! ### Module 1: MulEquiv invariance -/
 
@@ -84,7 +57,7 @@ private lemma map_map_symm {G H : Type} [Group G] [Group H] (e : G ≃* H) (L : 
     (L.map e.symm.toMonoidHom).map e.toMonoidHom = L :=
   map_symm_map e.symm L
 
-private lemma map_le_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H)
+private lemma subgroup_map_le_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H)
     {K₁ K₂ : Subgroup G} :
     K₁.map e.toMonoidHom ≤ K₂.map e.toMonoidHom ↔ K₁ ≤ K₂ := by
   constructor
@@ -96,10 +69,10 @@ private lemma map_le_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H)
     obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hy
     exact Subgroup.mem_map.mpr ⟨x, h hx, rfl⟩
 
-private lemma map_lt_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H)
+private lemma subgroup_map_lt_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H)
     {K₁ K₂ : Subgroup G} :
     K₁.map e.toMonoidHom < K₂.map e.toMonoidHom ↔ K₁ < K₂ := by
-  simp only [lt_iff_le_not_ge, map_le_map_iff]
+  simp only [lt_iff_le_not_ge, subgroup_map_le_map_iff]
 
 private lemma isCyclic_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H) (K : Subgroup G) :
     IsCyclic (K.map e.toMonoidHom) ↔ IsCyclic K := by
@@ -142,23 +115,23 @@ private lemma isCyclic_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H) (
 private lemma isCycEdge_map_iff {G H : Type} [Group G] [Group H] (e : G ≃* H)
     (p : Subgroup G × Subgroup G) :
     IsCycEdge (p.1.map e.toMonoidHom, p.2.map e.toMonoidHom) ↔ IsCycEdge p := by
-  simp only [IsCycEdge, isCyclic_map_iff, map_lt_map_iff]
+  simp only [IsCycEdge, isCyclic_map_iff, subgroup_map_lt_map_iff]
   constructor
   · rintro ⟨h1, h2, hlt, hno⟩
     refine ⟨h1, h2, hlt, ?_⟩
     rintro ⟨K, hK, h1K, hK2⟩
     exact hno ⟨K.map e.toMonoidHom, (isCyclic_map_iff e K).mpr hK,
-      (map_lt_map_iff e).mpr h1K, (map_lt_map_iff e).mpr hK2⟩
+      (subgroup_map_lt_map_iff e).mpr h1K, (subgroup_map_lt_map_iff e).mpr hK2⟩
   · rintro ⟨h1, h2, hlt, hno⟩
     refine ⟨h1, h2, hlt, ?_⟩
     rintro ⟨L, hL, h1L, hL2⟩
     have heq : L = (L.map e.symm.toMonoidHom).map e.toMonoidHom := (map_map_symm e L).symm
     have hLc : IsCyclic (L.map e.symm.toMonoidHom) := (isCyclic_map_iff e.symm L).mpr hL
     have h1' : p.1 < L.map e.symm.toMonoidHom := by
-      rw [← map_lt_map_iff e, ← heq]
+      rw [← subgroup_map_lt_map_iff e, ← heq]
       exact h1L
     have h2' : L.map e.symm.toMonoidHom < p.2 := by
-      rw [← map_lt_map_iff e, ← heq]
+      rw [← subgroup_map_lt_map_iff e, ← heq]
       exact hL2
     exact hno ⟨L.map e.symm.toMonoidHom, hLc, h1', h2'⟩
 
@@ -217,9 +190,8 @@ private lemma subgroup_eq_prod_of_coprime {A B : Type} [Group A] [Finite A] [Gro
   · intro hab
     exact ⟨⟨a, b, hab, rfl⟩, ⟨a, b, hab, rfl⟩⟩
   · rintro ⟨⟨a₁, b', hab', ha⟩, ⟨a', b₁, ha'b, hb⟩⟩
-    dsimp only at ha hb
-    subst ha
-    subst hb
+    subst a₁
+    subst b₁
     let m : ℕ := Nat.card A
     let n : ℕ := Nat.card B
     let u : ℤ := m.gcdA n
@@ -386,7 +358,7 @@ private lemma isCycEdge_prod_iff {A B : Type} [Group A] [Finite A] [Group B] [Fi
     · refine ⟨isCyclic_prod_subgroup hcop hH1 hH2, isCyclic_prod_subgroup hcop hK1 hH2,
         prod_lt_prod_iff.mpr (Or.inl ⟨h1lt, le_rfl⟩), ?_⟩
       rintro ⟨M, hM, h1M, hM2⟩
-      rw [subgroup_eq_prod_of_coprime hcop M] at h1M hM2 hM
+      rw [subgroup_eq_prod_of_coprime hcop M] at h1M hM2
       have hM1 : IsCyclic (M.map (MonoidHom.fst A B)) := isCyclic_map_fst hM
       have h1_eq := prod_le_prod_iff.mp h1M.le
       have h2_eq := prod_le_prod_iff.mp hM2.le
@@ -403,7 +375,7 @@ private lemma isCycEdge_prod_iff {A B : Type} [Group A] [Finite A] [Group B] [Fi
     · refine ⟨isCyclic_prod_subgroup hcop hH1 hH2, isCyclic_prod_subgroup hcop hH1 hK2,
         prod_lt_prod_iff.mpr (Or.inr ⟨le_rfl, h2lt⟩), ?_⟩
       rintro ⟨M, hM, h1M, hM2⟩
-      rw [subgroup_eq_prod_of_coprime hcop M] at h1M hM2 hM
+      rw [subgroup_eq_prod_of_coprime hcop M] at h1M hM2
       have hM2_cyc : IsCyclic (M.map (MonoidHom.snd A B)) := isCyclic_map_snd hM
       have h1_eq := prod_le_prod_iff.mp h1M.le
       have h2_eq := prod_le_prod_iff.mp hM2.le
@@ -464,8 +436,8 @@ private lemma edgeCount_prod_of_coprime {A B : Type} [Group A] [Finite A] [Group
           apply Subtype.ext
           apply Prod.ext
           · exact (subgroup_eq_prod_of_coprime hcop H).symm
-          · rw [h1eq]
-            exact (subgroup_eq_prod_of_coprime hcop K).symm
+          · exact (congrArg (fun S : Subgroup A => S.prod (K.map (MonoidHom.snd A B)))
+              h1eq).trans (subgroup_eq_prod_of_coprime hcop K).symm
         · rw [dif_neg h1eq]
           have hHeq := subgroup_eq_prod_of_coprime hcop H
           have hKeq := subgroup_eq_prod_of_coprime hcop K
@@ -480,8 +452,8 @@ private lemma edgeCount_prod_of_coprime {A B : Type} [Group A] [Finite A] [Group
           apply Subtype.ext
           apply Prod.ext
           · exact hHeq.symm
-          · rw [h2eq]
-            exact hKeq.symm
+          · exact (congrArg (fun S : Subgroup B => (K.map (MonoidHom.fst A B)).prod S)
+              h2eq).trans hKeq.symm
       right_inv := fun s => by
         rcases s with ⟨⟨⟨H₁, K₁⟩, h1⟩, ⟨H₂, hH₂⟩⟩ | ⟨⟨H₁, hH₁⟩, ⟨⟨H₂, K₂⟩, h2⟩⟩
         · dsimp only
@@ -517,10 +489,9 @@ private lemma exists_zpowers_eq_of_isCyclic {G : Type} [Group G]
   constructor
   · intro hy
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hx ⟨y, hy⟩)
-    exact ⟨k, by rw [← Subgroup.coe_zpow x k]; exact congrArg Subtype.val hk⟩
+    exact ⟨k, congrArg (fun u : H => (u : G)) hk⟩
   · rintro ⟨k, rfl⟩
-    rw [← Subgroup.coe_zpow x k]
-    exact (x ^ k).2
+    exact (x ^ k : H).property
 
 private lemma exists_unique_covBy_of_isPGroup_isCyclic {p : ℕ} (hp : p.Prime)
     {P : Type} [Group P] [Finite P] (hP : IsPGroup p P)
@@ -543,12 +514,12 @@ private lemma exists_unique_covBy_of_isPGroup_isCyclic {p : ℕ} (hp : p.Prime)
   have hM_le : M ≤ Subgroup.zpowers g := Subgroup.zpowers_le.mpr (Subgroup.npow_mem_zpowers g p)
   have hM_ne : M ≠ Subgroup.zpowers g := by
     intro heq
-    have hcard_eq : Nat.card M = Nat.card (Subgroup.zpowers g) := congrArg (fun K : Subgroup P => Nat.card K) heq
+    have hcard_eq : Nat.card (Subgroup.zpowers (g ^ p)) = Nat.card (Subgroup.zpowers g) :=
+      congrArg (fun K : Subgroup P => Nat.card K) heq
     rw [Nat.card_zpowers, Nat.card_zpowers, orderOf_pow, hord_eq] at hcard_eq
     have hp_dvd : p ∣ p ^ (m + 1) := dvd_pow_self p (Nat.succ_ne_zero m)
     rw [Nat.gcd_eq_right hp_dvd] at hcard_eq
-    have hlt := Nat.div_lt_self (pow_pos hp.pos (m + 1)) hp.one_lt
-    omega
+    exact (Nat.div_lt_self (pow_pos hp.pos (m + 1)) hp.one_lt).ne hcard_eq
   have hM_lt : M < Subgroup.zpowers g := lt_of_le_of_ne hM_le hM_ne
   have hmax : ∀ K : Subgroup P, K < Subgroup.zpowers g → K ≤ M := by
     intro K hK x hx
@@ -637,9 +608,9 @@ private lemma edgeCount_add_one_eq_cycCount_of_isPGroup {p : ℕ} (hp : p.Prime)
         · simp only [dif_neg h]
       right_inv := fun s => by
         rcases s with ⟨⟩ | ⟨H, hH, h⟩
-        · simp only [dif_pos rfl]
+        · simp
         · simp only [dif_neg h] }
-  rw [hcard_top, Nat.card_congr heq_sum, Nat.card_sum, Nat.card_unique, add_comm]
+  rw [hcard_top, Nat.card_congr heq_sum, Nat.card_sum, Nat.card_unique (α := Unit), add_comm]
 
 private lemma card_cyc_ge_of_isPGroup (p : ℕ) (hp : p.Prime) :
     ∀ (a : ℕ) (P : Type) [Group P] [Finite P],
@@ -724,7 +695,9 @@ private lemma card_cyc_ge_of_isPGroup (p : ℕ) (hp : p.Prime) :
 private lemma subgroup_eq_of_card_eq_of_isCyclic {Q : Type} [Group Q] [Finite Q] [IsCyclic Q]
     {H₁ H₂ : Subgroup Q} (h : Nat.card H₁ = Nat.card H₂) : H₁ = H₂ := by
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Q)
-  have htop : Subgroup.zpowers g = ⊤ := Subgroup.eq_top_iff'.mpr hg
+  have htop : Subgroup.zpowers g = ⊤ := by
+    rw [Subgroup.eq_top_iff']
+    exact hg
   have hord : orderOf g = Nat.card Q := by
     rw [← Nat.card_zpowers, htop, Subgroup.card_top]
   suffices hsub : ∀ H : Subgroup Q, H = Subgroup.zpowers (g ^ (Nat.card Q / Nat.card H)) by
@@ -742,12 +715,12 @@ private lemma subgroup_eq_of_card_eq_of_isCyclic {Q : Type} [Group Q] [Finite Q]
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg x)
     have hpow_d : ((⟨g ^ k, hx⟩ : H) ^ d : H) = 1 := pow_card_eq_one'
     have hpow_q : (g ^ k) ^ d = 1 := by
-      rw [← Subgroup.coe_pow ⟨g ^ k, hx⟩ d, hpow_d, Subgroup.coe_one]
+      simpa only [Subgroup.coe_pow, Subgroup.coe_one] using congrArg (fun x : H => (x : Q)) hpow_d
     have hzpow : g ^ (k * (d : ℤ)) = 1 := by
       simpa only [zpow_mul, zpow_natCast] using hpow_q
     have hord_dvd : (N : ℤ) ∣ k * (d : ℤ) := by
-      rw [← hord]
-      exact orderOf_dvd_iff_zpow_eq_one.mpr hzpow
+      have hd : (orderOf g : ℤ) ∣ k * (d : ℤ) := orderOf_dvd_iff_zpow_eq_one.mpr hzpow
+      simpa only [N, hord] using hd
     have hqd_int : (q : ℤ) * (d : ℤ) ∣ k * (d : ℤ) := by
       have hqe : (q : ℤ) * (d : ℤ) = (N : ℤ) := by exact_mod_cast hqd
       rwa [hqe]
@@ -772,7 +745,8 @@ private lemma cycCount_zmod_prime_pow_le {p : ℕ} (hp : p.Prime) (a : ℕ) :
   have hcardQ : Nat.card Q = p ^ a := card_mult_zmod hpa_ne
   have hexp : ∀ H : Subgroup Q, ∃ k ≤ a, Nat.card H = p ^ k := by
     intro H
-    have hdvd : Nat.card H ∣ p ^ a := hcardQ ▸ Subgroup.card_subgroup_dvd_card H
+    have hdvd : Nat.card H ∣ p ^ a :=
+      dvd_trans (Subgroup.card_subgroup_dvd_card H) (dvd_of_eq hcardQ)
     exact (Nat.dvd_prime_pow hp).mp hdvd
   let f : {H : Subgroup Q // IsCyclic H} → Fin (a + 1) := fun H =>
     ⟨(Nat.card H.1).factorization p, by
@@ -833,7 +807,7 @@ private def piInsertEquiv {G : Type} [Group G] (F : ℕ → Subgroup G) {p : ℕ
     funext ⟨k, hk⟩
     by_cases h : k = p
     · subst h
-      simp only [dif_pos rfl]
+      simp
     · simp only [dif_neg h]
   right_inv af := by
     rcases af with ⟨a, f⟩
